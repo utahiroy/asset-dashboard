@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Assets</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="lock" class="lock" hidden>
+  <span class="mark" aria-hidden="true"></span>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="PIN" maxlength="12">
+  <button id="lockbtn" type="submit">Unlock</button>
+  <p id="lockmsg" class="lockmsg" aria-live="polite"></p>
+  <button id="forget" type="button" class="linkbtn" hidden>Forget this device</button>
+</form>
+<main class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>Assets</span></div>
+    <div class="meta"><span id="asof" class="muted"></span><div class="seg looks" role="group" aria-label="Look"><button type="button" data-look="keynote" aria-pressed="true">Keynote</button><button type="button" data-look="glass" aria-pressed="false">Glass</button></div></div>
+  </header>
+
+  <nav id="tabs" class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" id="t-home" data-tab="home" aria-controls="p-home" aria-selected="true">Home</button>
+    <button type="button" role="tab" id="t-flow" data-tab="flow" aria-controls="p-flow" aria-selected="false" tabindex="-1">Flow</button>
+    <button type="button" role="tab" id="t-accounts" data-tab="accounts" aria-controls="p-accounts" aria-selected="false" tabindex="-1">Accounts</button>
+    <button type="button" role="tab" id="t-outlook" data-tab="outlook" aria-controls="p-outlook" aria-selected="false" tabindex="-1">Outlook</button>
+  </nav>
+
+  <div id="p-home" class="panel" role="tabpanel" aria-labelledby="t-home">
+  <section class="hero" aria-labelledby="hero-label">
+    <p id="hero-label" class="eyebrow">Net worth</p>
+    <p class="hero-num"><span class="unit">¥</span><span id="total">0</span></p>
+    <ul id="eq" class="eq"></ul>
+  </section>
+
+  <section id="alert" class="alert" role="status"></section>
+
+  <section class="card" aria-labelledby="chart-title">
+    <div class="card-head">
+      <h2 id="chart-title">SMBC</h2>
+      <div class="seg" role="group" aria-label="Range">
+        <button type="button" data-range="near" aria-pressed="true">±2M</button>
+        <button type="button" data-range="all" aria-pressed="false">All</button>
+      </div>
+    </div>
+    <div id="chart" class="chart"></div>
+    <ul id="chartlegend" class="legend inline"></ul>
+    <details class="table-view"><summary>Table</summary><div id="charttable" class="scroll"></div></details>
+  </section>
+  </div>
+
+  <div id="p-flow" class="panel" role="tabpanel" aria-labelledby="t-flow" hidden>
+    <div class="grid2">
+    <section class="card" aria-labelledby="ev-title">
+      <h2 id="ev-title">Upcoming</h2>
+      <ol id="events" class="events"></ol>
+    </section>
+      <section class="card" aria-labelledby="mo-title">
+        <h2 id="mo-title">Monthly</h2>
+        <div id="months" class="chart"></div>
+        <ul id="monthlegend" class="legend inline"></ul>
+      </section>
+    </div>
+  </div>
+
+  <div id="p-accounts" class="panel" role="tabpanel" aria-labelledby="t-accounts" hidden>
+  <section class="card" aria-labelledby="ac-title">
+    <h2 id="ac-title">Accounts</h2>
+    <div id="groupbar" class="groupbar" role="img" aria-label="Accounts"></div>
+    <div id="accounts"></div>
+    <div class="group-title"><span>Receivable</span></div>
+    <ul id="recv" class="rows"></ul>
+  </section>
+  </div>
+
+  <div id="p-outlook" class="panel" role="tabpanel" aria-labelledby="t-outlook" hidden>
+  <section id="outlook" class="card" aria-labelledby="out-title">
+    <div class="card-head">
+      <h2 id="out-title">Outlook</h2>
+      <div class="mk"><div id="orange" class="seg" role="group" aria-label="Range"></div><span class="muted">Market</span><div id="mkt" class="seg" role="group" aria-label="Market return per year"></div></div>
+    </div>
+    <div id="chips" class="chips"></div>
+    <div id="ochart" class="chart"></div>
+    <ul id="olegend" class="legend inline"></ul>
+    <div id="otiles" class="tiles"></div>
+    <table id="oyears" class="oyears"></table>
+  </section>
+  </div>
+
+  <footer id="foot" class="foot"></footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
