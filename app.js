@@ -381,61 +381,58 @@ function freeRows() {
   const lateIn = (m) => O.items.reduce((s, it) => s + (B.late.includes(it.id) && OUT.on.get(it.id) && it.flows[m] ? it.flows[m].cash : 0), 0);
   const lowOf = (r) => (B.low[r.m] != null ? B.low[r.m] : r.cash - lateIn(r.m) + B.float);
   const free = rows.map((r) => lowOf(r) - F);
-  for (let i = free.length - 2; i >= 0; i--) free[i] = Math.min(free[i], free[i + 1]);
+  const bind = rows.map((r) => r.m);
+  for (let i = free.length - 2; i >= 0; i--) { if (free[i + 1] < free[i]) { free[i] = free[i + 1]; bind[i] = bind[i + 1]; } }
   return rows.map((r, i) => {
     const base = O.items.reduce((s, it) => s + (it.monthly && OUT.on.get(it.id) && it.flows[r.m] ? it.flows[r.m].cash : 0), 0);
-    return { m: r.m, low: lowOf(r), head: lowOf(r) - F, free: free[i], base, flow: r.cash - all[i].cash };
+    return { m: r.m, low: lowOf(r), head: lowOf(r) - F, free: free[i], bind: bind[i], base, flow: r.cash - all[i].cash };
   });
 }
 const gapText = (n) => jy(Math.abs(n)) + (n < 0 ? ' under' : ' over') + ' Floor';
 function drawFree() {
   const box = $('#free'); if (!D.outlook) { box.hidden = true; return; }
   const F = D.safety_line, fr = freeRows(), N = Math.min(12, fr.length), vis = fr.slice(0, N);
-  const now = fr[0].free, worst = fr.reduce((a, r) => (r.head < a.head ? r : a), fr[0]), ff = fr.find((r) => r.free >= 0);
-  box.classList.toggle('short', now < 0);
-  $('#free-v').textContent = fmt(Math.max(0, now));
-  const fl = $('#free-floor'); fl.textContent = ''; fl.append('Floor ' + jy(F) + ' ', mark('推定'));
+  const now = fr[0].free, worst = fr.reduce((a, r) => (r.head < a.head ? r : a), fr[0]);
+  const ff = fr.find((r) => r.free > 0), f100 = fr.find((r) => r.free >= 100000), spend = (r) => Math.max(0, r.free);
+  box.classList.toggle('short', now <= 0);
+  $('#free-v').textContent = fmt(spend(fr[0]));
+  const fl = $('#free-floor'); fl.textContent = ''; fl.append('Keeps ' + jy(F) + ' ', mark('推定'));
   const tiles = $('#ftiles'); tiles.textContent = '';
   const tile = (k, b, small, cls) => tiles.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: cls || '' }, b), h('small', {}, small || '')));
   tile('Low', jy(worst.low), monYr(worst.m) + ' · ' + gapText(worst.head), worst.head < 0 ? 'neg' : '');
-  tile('Free from', !ff ? '—' : ff.m === fr[0].m ? 'Now' : monYr(ff.m), ff ? '+' + jy(ff.free) + ' over Floor' : '', ff ? 'pos' : '');
-  const b1 = fr[Math.min(1, fr.length - 1)], nx = fr.slice(2).find((r) => r.base !== b1.base), tbd = D.outlook.items.some((it) => it.monthly && it.tbd && OUT.on.get(it.id));
-  tile('Per month' + (tbd ? ' ?' : ''), yen(b1.base), nx ? monYr(nx.m) + ' → ' + yen(nx.base) : '', b1.base < 0 ? 'neg' : 'pos');
+  tile('Free from', !ff ? '—' : ff === fr[0] ? 'Now' : monYr(ff.m), ff ? jy(ff.free) + ' to spend' : '', ff ? 'pos' : '');
+  tile('¥100k from', !f100 ? '—' : f100 === fr[0] ? 'Now' : monYr(f100.m), f100 ? jy(f100.free) + ' to spend' : '', f100 ? 'pos' : '');
 
-  // 棒は、その月の口座の最低額（マイナスにならない）。下限の線より下の棒は橙
+  // 棒は、その月に使っても、先で口座が下限を割らない額（マイナスにならない）。0の月は短い橙の印
   const host = $('#fchart'); host.textContent = '';
   const W = Math.max(300, host.clientWidth), narrow = W < 560, H = narrow ? 200 : 240, m = { t: 14, r: 8, b: 26, l: narrow ? 40 : 52 };
-  const hi = Math.max(F, ...vis.map((r) => r.low));
-  const step = [50000, 100000, 200000, 250000, 500000, 1000000, 2000000].find((x) => hi / x <= 5) || 5000000;
+  const hi = Math.max(100000, ...vis.map(spend));
+  const step = [25000, 50000, 100000, 200000, 250000, 500000, 1000000, 2000000].find((x) => hi / x <= 4) || 5000000;
   const ymax = Math.ceil(hi / step) * step, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const Y = (v) => m.t + ih - Math.max(0, v) / ymax * ih, bw = iw / N, X = (i) => m.l + i * bw;
-  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', tabindex: '0', 'aria-label': 'Lowest bank balance by month, with the floor line' });
+  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', tabindex: '0', 'aria-label': 'Amount you can spend without going under the floor, by month' });
   for (let v = 0; v <= ymax; v += step) {
     svg.append(el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? 'var(--base)' : 'var(--grid)', 'stroke-width': v === 0 ? 1.5 : 1 }));
-    if (Math.abs(v - F) >= step / 2) svg.append(el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, axisLabel(v)));
+    svg.append(el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, axisLabel(v)));
   }
   vis.forEach((r, i) => {
-    const w = Math.max(3, bw * 0.68), x = X(i) + (bw - w) / 2, hh = Math.max(2, Y(0) - Y(r.low));
-    svg.append(el('rect', { x, y: Y(0) - hh, width: w, height: hh, rx: Math.min(4, w / 2), fill: r.low < F ? 'var(--s2)' : 'var(--good)' }));
+    const w = Math.max(3, bw * 0.68), x = X(i) + (bw - w) / 2, v = spend(r), hh = v > 0 ? Math.max(2, Y(0) - Y(v)) : 3;
+    svg.append(el('rect', { x, y: Y(0) - hh, width: w, height: hh, rx: Math.min(4, w / 2), fill: v > 0 ? 'var(--good)' : 'var(--s2)' }));
     const mo = Number(r.m.slice(5)); if (mo === 1 || mo === 7 || (!narrow && (mo === 4 || mo === 10))) svg.append(el('text', { x: X(i) + bw / 2, y: H - 8, 'text-anchor': 'middle' }, mo === 1 ? r.m.slice(0, 4) : MON[mo - 1]));
   });
-  svg.append(el('line', { x1: m.l, x2: W - m.r, y1: Y(F), y2: Y(F), stroke: 'var(--warn)', 'stroke-dasharray': '4 4', 'stroke-width': 1.5 }));
-  svg.append(el('text', { x: m.l - 8, y: Y(F) + 4, 'text-anchor': 'end', style: 'fill:var(--warn);font-weight:600' }, 'Floor'));
-  const wi = vis.indexOf(worst);
-  if (wi >= 0) svg.append(el('text', { x: Math.min(W - m.r - 16, Math.max(m.l + 16, X(wi) + bw / 2)), y: Y(worst.low) - 8, 'text-anchor': 'middle', class: 'lbl-ink', style: 'paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round' }, Math.round(worst.low / 10000) + '万'));
   const cross = el('rect', { y: m.t, height: ih, width: bw, fill: 'var(--ink2)', 'fill-opacity': '0.12', visibility: 'hidden' }); svg.append(cross);
   const hit = el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' }); svg.append(hit);
   const tip = h('div', { class: 'tip' }); tip.hidden = true; host.append(svg, tip);
   const evs = new Map(); D.outlook.items.filter((it) => !it.monthly && OUT.on.get(it.id)).forEach((it) => Object.keys(it.flows).forEach((mo) => evs.set(mo, (evs.get(mo) || []).concat(it.label))));
   const show = (ev) => { const r0 = svg.getBoundingClientRect(), x = (ev.clientX - r0.left) * (W / r0.width), i = Math.max(0, Math.min(N - 1, Math.floor((x - m.l) / bw))), r = vis[i];
     cross.setAttribute('x', X(i)); cross.setAttribute('visibility', 'visible'); tip.textContent = '';
-    tip.append(h('div', { class: 'd' }, h('span', {}, monYr(r.m)), h('span', {}, 'Low')), h('div', { class: 'v ' + (r.head < 0 ? 'neg' : 'pos') }, jy(r.low)), h('div', { class: 'r' }, h('span', {}, gapText(r.head))));
+    tip.append(h('div', { class: 'd' }, h('span', {}, monYr(r.m)), h('span', {}, 'Free')), h('div', { class: 'v ' + (spend(r) > 0 ? 'pos' : '') }, jy(spend(r))), h('div', { class: 'r' }, h('span', {}, 'Tightest: ' + monYr(r.bind))));
     [...new Set((evs.get(r.m) || []).map((l) => l.replace(/ \+$/, '')))].forEach((l) => tip.append(h('div', { class: 'r' }, h('span', {}, l))));
     tip.hidden = false; const tw = tip.offsetWidth; let left = X(i) + bw + 8; if (left + tw > W) left = X(i) - tw - 8; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px'; };
   hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
 
-  const t = h('table', {}, h('thead', {}, h('tr', {}, ...['Month', 'Low', 'vs Floor'].map((x) => h('th', {}, x)))));
-  const tb = h('tbody', {}); vis.forEach((r) => tb.append(h('tr', {}, h('td', {}, monYr(r.m)), h('td', {}, jy(r.low)), h('td', { class: r.head < 0 ? 'neg' : 'pos' }, gapText(r.head))))); t.append(tb);
+  const t = h('table', {}, h('thead', {}, h('tr', {}, ...['Month', 'Free', 'Tightest'].map((x) => h('th', {}, x)))));
+  const tb = h('tbody', {}); vis.forEach((r) => tb.append(h('tr', {}, h('td', {}, monYr(r.m)), h('td', { class: spend(r) > 0 ? 'pos' : '' }, jy(spend(r))), h('td', {}, monYr(r.bind))))); t.append(tb);
   const tbox = $('#ftable'); tbox.textContent = ''; tbox.append(t);
 }
 const TABS = ['home', 'flow', 'accounts', 'outlook'];
