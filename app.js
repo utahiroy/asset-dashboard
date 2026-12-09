@@ -77,7 +77,7 @@ function renderHero() {
   $('#asof').textContent = D.as_of.slice(5, 10).replace('-', '/') + ' ' + D.as_of.slice(11, 16);
   $('#hero-label').title = 'Assets − Cards − Planned (to ' + md(dayN(D.net.month_end)) + ')';
   const eq = $('#eq'); eq.textContent = '';
-  const add = (op, k, v, src) => { if (op) eq.append(h('li', { class: 'op', 'aria-hidden': 'true' }, op)); eq.append(h('li', {}, h('span', { class: 'k' }, k), h('b', {}, v), src ? mark(src) : '')); };
+  const add = (op, k, v, src) => { if (op) eq.append(h('li', { class: 'op', 'aria-hidden': 'true' }, op)); eq.append(h('li', { 'data-op': op }, h('span', { class: 'k' }, k), h('b', {}, v), src ? mark(src) : '')); };
   add('', 'Assets', jy(D.net.assets));
   if (D.net.cards) add('−', 'Cards', jy(D.net.cards));
   if (D.net.planned) add('−', 'Planned', jy(D.net.planned), D.net.planned_src);
@@ -359,11 +359,11 @@ function renderOutlookControls() {
   O.items.forEach((it) => OUT.on.set(it.id, it.on)); OUT.rate = O.market.default;
   const chips = $('#chips'); chips.textContent = '';
   ['Monthly', 'Events', 'Career'].forEach((g) => {
-    const row = h('div', { class: 'chiprow' }, h('span', { class: 'gl' }, g));
+    const cs = h('div', { class: 'cs' }), row = h('div', { class: 'chiprow' }, h('span', { class: 'gl' }, g), cs);
     O.items.filter((it) => it.group === g).forEach((it) => {
       const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(OUT.on.get(it.id)), title: it.note }, h('span', {}, it.label + (it.tbd ? ' ?' : '')), h('em', {}, yen(it.display) + (it.monthly ? '/mo' : '')));
       b.addEventListener('click', () => { OUT.on.set(it.id, !OUT.on.get(it.id)); b.setAttribute('aria-pressed', String(OUT.on.get(it.id))); drawOutlook(); });
-      row.append(b);
+      cs.append(b);
     });
     chips.append(row);
   });
