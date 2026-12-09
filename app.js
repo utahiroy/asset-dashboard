@@ -372,9 +372,68 @@ function renderOutlookControls() {
   const mk = $('#mkt'); mk.textContent = ''; mk.title = 'Return per year, after inflation (today\'s yen). An assumption, not a forecast.';
   O.market.options.forEach((r) => { const b = h('button', { type: 'button', 'aria-pressed': String(r === OUT.rate) }, r + '%'); b.addEventListener('click', () => { OUT.rate = r; mk.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawOutlook(); }); mk.append(b); });
 }
+// Free = 下限を割らずに今使える額。月末の「カード後の現金」から下限を引き、先の月の最小値を取る（先に落ち込む月があれば、今は使えない）
+const monYr = (m) => MON[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4);
+function freeRows() {
+  const O = D.outlook, F = D.safety_line, all = outlookRows(true), rows = all.slice(1);
+  const free = rows.map((r) => r.cash - F);
+  for (let i = free.length - 2; i >= 0; i--) free[i] = Math.min(free[i], free[i + 1]);
+  return rows.map((r, i) => {
+    const base = O.items.reduce((s, it) => s + (it.monthly && OUT.on.get(it.id) && it.flows[r.m] ? it.flows[r.m].cash : 0), 0);
+    return { m: r.m, cash: r.cash, head: r.cash - F, free: free[i], base, flow: r.cash - all[i].cash };
+  });
+}
+function drawFree() {
+  const box = $('#free'); if (!D.outlook) { box.hidden = true; return; }
+  const F = D.safety_line, fr = freeRows(), N = Math.min(24, fr.length), vis = fr.slice(0, N);
+  const now = fr[0].free, worst = fr.reduce((a, r) => (r.head < a.head ? r : a), fr[0]), ff = fr.find((r) => r.free >= 0);
+  box.classList.toggle('short', now < 0);
+  $('#free-v').textContent = fmt(Math.max(0, now));
+  const fl = $('#free-floor'); fl.textContent = ''; fl.append('Floor ' + jy(F) + ' ', mark('推定'));
+  const tiles = $('#ftiles'); tiles.textContent = '';
+  const tile = (k, b, small, cls) => tiles.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: cls || '' }, b), h('small', {}, small || '')));
+  tile(now < 0 ? 'Short' : 'Tightest', jy(worst.head), monYr(worst.m), worst.head < 0 ? 'neg' : '');
+  tile('Free from', !ff ? '—' : ff.m === fr[0].m ? 'Now' : monYr(ff.m), ff ? yen(ff.free) : '', ff ? 'pos' : '');
+  const b1 = fr[Math.min(1, fr.length - 1)], nx = fr.slice(2).find((r) => r.base !== b1.base), tbd = D.outlook.items.some((it) => it.monthly && it.tbd && OUT.on.get(it.id));
+  tile('Per month' + (tbd ? ' ?' : ''), yen(b1.base), nx ? monYr(nx.m) + ' → ' + yen(nx.base) : '', b1.base < 0 ? 'neg' : 'pos');
+
+  const host = $('#fchart'); host.textContent = '';
+  const W = Math.max(300, host.clientWidth), narrow = W < 560, H = narrow ? 200 : 240, m = { t: 14, r: 8, b: 26, l: narrow ? 40 : 52 };
+  const lo = Math.min(0, ...vis.map((r) => r.head)), hi = Math.max(0, ...vis.map((r) => r.head)), span = hi - lo || 100000;
+  const step = [50000, 100000, 200000, 250000, 500000, 1000000, 2000000].find((s) => span / s <= 5) || 5000000;
+  const ymin = Math.floor(lo / step) * step, ymax = Math.ceil(hi / step) * step || step, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const Y = (v) => m.t + ih - (v - ymin) / (ymax - ymin) * ih, bw = iw / N, X = (i) => m.l + i * bw;
+  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', tabindex: '0', 'aria-label': 'Cash after cards by month, relative to the floor' });
+  for (let v = ymin; v <= ymax; v += step) {
+    svg.append(el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? 'var(--base)' : 'var(--grid)', 'stroke-width': v === 0 ? 1.5 : 1 }));
+    svg.append(el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, v === 0 ? 'Floor' : axisLabel(v)));
+  }
+  vis.forEach((r, i) => {
+    const w = Math.max(3, bw * 0.68), x = X(i) + (bw - w) / 2, y0 = Y(0), y1 = Y(r.head), t = Math.min(y0, y1), hh = Math.max(Math.abs(y1 - y0), r.head === 0 ? 0 : 2);
+    if (hh) svg.append(el('rect', { x, y: t, width: w, height: hh, rx: Math.min(4, w / 2), fill: r.head < 0 ? 'var(--s2)' : 'var(--good)' }));
+    const mo = Number(r.m.slice(5)); if (mo === 1 || mo === 7 || (!narrow && (mo === 4 || mo === 10))) svg.append(el('text', { x: X(i) + bw / 2, y: H - 8, 'text-anchor': 'middle' }, mo === 1 ? r.m.slice(0, 4) : MON[mo - 1]));
+  });
+  const wi = vis.indexOf(worst);
+  if (wi >= 0) svg.append(el('text', { x: Math.min(W - m.r - 16, Math.max(m.l + 16, X(wi) + bw / 2)), y: (worst.head < 0 ? Y(0) : Y(worst.head)) - 8, 'text-anchor': 'middle', class: 'lbl-ink', style: 'paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round' }, (worst.head < 0 ? '−' : '') + Math.round(Math.abs(worst.head) / 10000) + '万'));
+  const cross = el('rect', { y: m.t, height: ih, width: bw, fill: 'var(--ink2)', 'fill-opacity': '0.12', visibility: 'hidden' }); svg.append(cross);
+  const hit = el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' }); svg.append(hit);
+  const tip = h('div', { class: 'tip' }); tip.hidden = true; host.append(svg, tip);
+  const evs = new Map(); D.outlook.items.filter((it) => !it.monthly && OUT.on.get(it.id)).forEach((it) => Object.keys(it.flows).forEach((mo) => evs.set(mo, (evs.get(mo) || []).concat(it.label))));
+  const show = (ev) => { const r0 = svg.getBoundingClientRect(), x = (ev.clientX - r0.left) * (W / r0.width), i = Math.max(0, Math.min(N - 1, Math.floor((x - m.l) / bw))), r = vis[i];
+    cross.setAttribute('x', X(i)); cross.setAttribute('visibility', 'visible'); tip.textContent = '';
+    tip.append(h('div', { class: 'd' }, h('span', {}, monYr(r.m)), h('span', {}, 'vs Floor')), h('div', { class: 'v ' + (r.head < 0 ? 'neg' : 'pos') }, yen(r.head)));
+    [['Cash', jy(r.cash)], ['Month', yen(r.flow)]].forEach(([k, v]) => tip.append(h('div', { class: 'r' }, h('span', {}, k), h('b', {}, v))));
+    [...new Set((evs.get(r.m) || []).map((l) => l.replace(/ \+$/, '')))].forEach((l) => tip.append(h('div', { class: 'r' }, h('span', {}, l))));
+    tip.hidden = false; const tw = tip.offsetWidth; let left = X(i) + bw + 8; if (left + tw > W) left = X(i) - tw - 8; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px'; };
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
+
+  const t = h('table', {}, h('thead', {}, h('tr', {}, ...['Month', 'vs Floor', 'Cash', 'Month flow'].map((x) => h('th', {}, x)))));
+  const tb = h('tbody', {}); vis.forEach((r) => tb.append(h('tr', {}, h('td', {}, monYr(r.m)), h('td', { class: r.head < 0 ? 'neg' : 'pos' }, yen(r.head)), h('td', {}, jy(r.cash)), h('td', {}, yen(r.flow))))); t.append(tb);
+  const tbox = $('#ftable'); tbox.textContent = ''; tbox.append(t);
+}
 const TABS = ['home', 'flow', 'accounts', 'outlook'];
 let tab = 'home';
-function redraw() { if (tab === 'home') drawMain(); else if (tab === 'flow') drawMonths(); else if (tab === 'outlook' && D.outlook) drawOutlook(); }
+function redraw() { if (tab === 'home') { drawMain(); drawFree(); } else if (tab === 'flow') drawMonths(); else if (tab === 'outlook' && D.outlook) drawOutlook(); }
 function showTab(t, user) {
   if (!TABS.includes(t) || (t === 'outlook' && !D.outlook)) t = 'home';
   tab = t;

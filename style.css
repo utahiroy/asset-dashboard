@@ -162,6 +162,14 @@ html[data-look="glass"] .lock { background: rgba(0, 0, 0, 0.55); backdrop-filter
 .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 22px; }
 .tile { display: flex; flex-direction: column; gap: 2px; }
 .tile .k { color: var(--ink2); font-size: 13.5px; } .tile b { font-size: clamp(18px, 2.6vw, 28px); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; } .tile small { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.free .card-head { margin-bottom: 4px; } .free .card-head .muted { font-size: 14px; }
+.free-num { font-size: clamp(48px, 7vw, 76px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; margin: 0 0 18px; font-variant-numeric: tabular-nums; }
+.free-num .unit { font-size: 0.5em; font-weight: 600; color: var(--ink2); margin-right: 4px; letter-spacing: 0; vertical-align: 0.3em; -webkit-text-fill-color: var(--ink2); }
+.free:not(.short) .free-num { color: var(--good); }
+.ftiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
+.ftiles .tile .pos, .ftiles .tile small.pos { color: var(--good); }
+.tip .v.pos { color: var(--good); } .tip .r b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+
 @media (max-width: 760px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, 1fr); } .chiprow .gl { width: 100%; } }
 .ln-out { vector-effect: non-scaling-stroke; }
@@ -257,6 +265,16 @@ html[data-look="glass"] .lock { background: rgba(0, 0, 0, 0.55); backdrop-filter
   .chip { flex: none; scroll-snap-align: start; flex-direction: column; align-items: flex-start; gap: 0; padding: 7px 14px; border-radius: 16px; font-size: 15px; white-space: nowrap; }
   .tiles { gap: 12px 14px; }
   .tile b { font-size: 21px; }
+
+  /* Free: 数字を左に大きく、下の3項目は行で並べる */
+  .free-num { font-size: clamp(44px, 14vw, 58px); margin: 2px 0 8px; }
+  .free-num .unit { font-size: 0.5em; vertical-align: 0.35em; }
+  .ftiles { display: block; margin-top: 8px; }
+  .ftiles .tile { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "k b" "s s"; align-items: baseline; row-gap: 0; padding: 12px 0; border-top: 1px solid var(--hair); }
+  .ftiles .tile .k { grid-area: k; font-size: 17px; }
+  .ftiles .tile b { grid-area: b; font-size: 20px; text-align: right; }
+  .ftiles .tile small { grid-area: s; font-size: 14px; color: var(--ink2); }
+  .ftiles .tile small:empty { display: none; }
 }
 
 .chiprow .cs { display: contents; }
