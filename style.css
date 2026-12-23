@@ -168,6 +168,12 @@ html[data-look="glass"] .lock { background: rgba(0, 0, 0, 0.55); backdrop-filter
 .free:not(.short) .free-num { color: var(--good); }
 .ftiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
 .ftiles .tile .pos, .ftiles .tile small.pos { color: var(--good); }
+.ftiles.wtiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 14px 0 22px; }
+.ftiles.wtiles .tile { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; }
+.ftiles.wtiles .tile .k { font-size: 15px; }
+.ftiles.wtiles .tile b { font-size: clamp(36px, 6vw, 64px); line-height: 1.08; letter-spacing: -0.04em; text-align: left; }
+.ftiles.wtiles .tile small { color: var(--ink2); }
+.free-num[hidden] { display: none; }
 .tip .v.pos { color: var(--good); } .tip .r b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) { .tiles { grid-template-columns: repeat(3, 1fr); } }

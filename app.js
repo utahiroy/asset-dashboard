@@ -405,6 +405,10 @@ function drawFree() {
   tile('Free from', !ff ? '—' : ff === fr[0] ? 'Now' : monYr(ff.m), ff ? jy(ff.free) + ' to spend' : '', ff ? 'pos' : '');
   tile('¥100k from', !f100 ? '—' : f100 === fr[0] ? 'Now' : monYr(f100.m), f100 ? jy(f100.free) + ' to spend' : '', f100 ? 'pos' : '');
 
+  // 1週間に自由に使える額。安全（美容院、服、プロテインを取り分けた後）と攻め（それも含めて払う）
+  const wk = $('#wtiles'), wd = D.weekly; wk.textContent = ''; wk.hidden = !wd; $('.free-num').hidden = !!wd;  // 一度に使える額は、下の Free from に出る
+  if (wd) [['Safe / week', wd.safe, 'Self ' + jy(wd.aside) + ' aside'], ['Push / week', wd.push, 'Self included']].forEach(([k, v, s]) => wk.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: v.yen > 0 ? 'pos' : 'neg' }, jy(v.yen)), h('small', {}, s))));
+
   // 棒は、その月に使っても、先で口座が下限を割らない額（マイナスにならない）。0の月は短い橙の印
   const host = $('#fchart'); host.textContent = '';
   const W = Math.max(300, host.clientWidth), narrow = W < 560, H = narrow ? 200 : 240, m = { t: 14, r: 8, b: 26, l: narrow ? 40 : 52 };
