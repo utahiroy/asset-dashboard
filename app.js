@@ -379,7 +379,9 @@ const monYr = (m) => MON[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4);
 function freeRows() {
   const O = D.outlook, F = D.safety_line, all = outlookRows(true), rows = all.slice(1), B = O.bank || { late: [], float: 0, low: {} };
   const lateIn = (m) => O.items.reduce((s, it) => s + (B.late.includes(it.id) && OUT.on.get(it.id) && it.flows[m] ? it.flows[m].cash : 0), 0);
-  const lowOf = (r) => (B.low[r.m] != null ? B.low[r.m] : r.cash - lateIn(r.m) + B.float);
+  // カードで払う予定（paid）は、払う月まで口座が減らない
+  const unpaid = (m) => O.items.reduce((s, it) => s + (it.paid && m < it.paid && OUT.on.get(it.id) ? Object.keys(it.flows).reduce((t, mo) => t + (mo <= m ? it.flows[mo].cash : 0), 0) : 0), 0);
+  const lowOf = (r) => (B.low[r.m] != null ? B.low[r.m] : r.cash - lateIn(r.m) - unpaid(r.m) + B.float);
   const free = rows.map((r) => lowOf(r) - F);
   const bind = rows.map((r) => r.m);
   for (let i = free.length - 2; i >= 0; i--) { if (free[i + 1] < free[i]) { free[i] = free[i + 1]; bind[i] = bind[i + 1]; } }
