@@ -1,6 +1,6 @@
 /* 2案（Keynote、Glass）。色相は dataviz の既定パレット（検証済み）。 */
 :root {
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --warn: #fbb315; --good: #1d8a3a;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647; --warn: #fbb315; --good: #1d8a3a;
   --font: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
   --sans-num: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
@@ -13,7 +13,7 @@ html[data-look="glass"] {
   color-scheme: dark;
   --page: #000000; --surface: #1c1c24; --ink: #f5f5f7; --ink2: #a1a1a6; --grid: rgba(255, 255, 255, 0.09); --base: rgba(255, 255, 255, 0.26); --hair: rgba(255, 255, 255, 0.15);
   --line: #64d2ff; --warn: #ffd60a; --good: #32d74b; --tint: rgba(100, 210, 255, 0.07); --seg: rgba(255, 255, 255, 0.1); --halo: #1c1c24;
-  --s1: #338ced; --s2: #e76624; --s3: #00a888;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); -webkit-text-size-adjust: 100%; }
@@ -293,3 +293,26 @@ html[data-look="glass"] .lock { background: rgba(0, 0, 0, 0.55); backdrop-filter
 }
 
 @media (max-width: 560px) { .groupbar { margin: 14px 0 8px; } }
+
+/* 通年の決算（2026） */
+#p-year .card > h2 { margin-bottom: 14px; }
+.yr-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.yr-tiles .tile b { font-size: clamp(22px, 4.6vw, 48px); line-height: 1.1; }
+.yr-tiles .tile b.pos { color: var(--good); }
+.pie { display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: center; margin-top: 20px; }
+.pie > svg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; }
+.pie path { cursor: pointer; } .pie path:focus { outline: none; } .pie path:focus-visible { stroke: var(--ink); }
+.pie .pie-k { fill: var(--ink2); font-size: 13.5px; font-family: var(--sans-num); }
+.pie .pie-v { fill: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-family: var(--sans-num); font-variant-numeric: tabular-nums; }
+.plist { min-width: 0; }
+.plist li { border-top: 1px solid var(--hair); } .plist li:first-child { border-top: 0; }
+.plist .row { display: grid; grid-template-columns: 1fr 56px minmax(96px, auto); gap: 10px; align-items: center; padding: 11px 0; font-size: 16px; font-variant-numeric: tabular-nums; }
+.plist .n { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.plist .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.plist .p { color: var(--ink2); text-align: right; font-size: 14px; }
+.plist b { font-weight: 600; text-align: right; }
+.plist summary { cursor: pointer; list-style: none; } .plist summary::-webkit-details-marker { display: none; }
+.plist summary .n::after { content: "›"; color: var(--ink2); transition: transform 0.15s; } .plist details[open] summary .n::after { transform: rotate(90deg); }
+.plist .sub { padding: 6px 0; font-size: 14px; color: var(--ink2); } .plist .sub .n { padding-left: 20px; } .plist .sub b { font-weight: 500; }
+@media (max-width: 760px) { .pie { grid-template-columns: 1fr; gap: 14px; margin-top: 12px; } .pie > svg { max-width: 260px; } }
+@media (max-width: 560px) { .yr-tiles { display: block; } .yr-tiles .tile { flex-direction: row; justify-content: space-between; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--hair); } .yr-tiles .tile:first-child { border-top: 0; } .yr-tiles .tile .k { font-size: 17px; } .yr-tiles .tile b { font-size: 24px; } }

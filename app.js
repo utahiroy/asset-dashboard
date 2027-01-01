@@ -441,11 +441,88 @@ function drawFree() {
   const tb = h('tbody', {}); vis.forEach((r) => tb.append(h('tr', {}, h('td', {}, monYr(r.m)), h('td', { class: spend(r) > 0 ? 'pos' : '' }, jy(spend(r))), h('td', {}, monYr(r.bind))))); t.append(tb);
   const tbox = $('#ftable'); tbox.textContent = ''; tbox.append(t);
 }
-const TABS = ['home', 'flow', 'accounts', 'outlook'];
+// 通年の決算。D.annual がある時だけタブを出す
+const PIE = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'];
+const pct = (v, t) => (v / t >= 0.095 ? Math.round(v / t * 100) : Math.round(v / t * 1000) / 10) + '%';
+function drawPie(host, items, caption) {
+  host.textContent = '';
+  const total = items.reduce((s, x) => s + x.v, 0), S = 240, C = S / 2, R = 116, r = 74;
+  const svg = el('svg', { viewBox: '0 0 ' + S + ' ' + S, role: 'img', 'aria-label': caption + ' ' + jy(total) });
+  const name = el('text', { x: C, y: C - 12, 'text-anchor': 'middle', class: 'pie-k' }, caption);
+  const num = el('text', { x: C, y: C + 16, 'text-anchor': 'middle', class: 'pie-v' }, jy(total));
+  const show = (it) => { name.textContent = it ? it.label + ' ' + pct(it.v, total) : caption; num.textContent = jy(it ? it.v : total); };
+  const at = (a, d) => (C + d * Math.cos(a)).toFixed(2) + ' ' + (C + d * Math.sin(a)).toFixed(2);
+  let a = -Math.PI / 2;
+  items.forEach((it, i) => {
+    const b = a + Math.min(0.99999, it.v / total) * 2 * Math.PI, big = b - a > Math.PI ? 1 : 0;
+    const p = el('path', { d: 'M' + at(a, R) + ' A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + at(b, R) + ' L' + at(b, r) + ' A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + at(a, r) + ' Z', fill: 'var(' + PIE[i] + ')', stroke: 'var(--halo)', 'stroke-width': 2, tabindex: '0', role: 'img', 'aria-label': it.label + ' ' + jy(it.v) + ' ' + pct(it.v, total) });
+    ['pointerenter', 'pointerdown', 'focus'].forEach((e) => p.addEventListener(e, () => show(it)));
+    ['pointerleave', 'blur'].forEach((e) => p.addEventListener(e, () => show(null)));
+    svg.append(p); a = b;
+  });
+  svg.append(name, num);
+  const list = h('ul', { class: 'plist' });
+  items.forEach((it, i) => {
+    const line = () => [h('span', { class: 'n' }, h('i', { class: 'sw', style: 'background:var(' + PIE[i] + ')' }), it.label), h('span', { class: 'p' }, pct(it.v, total)), h('b', {}, jy(it.v))];
+    if (it.subs && it.subs.length > 1) {
+      const d = h('details', {}, h('summary', { class: 'row' }, ...line()));
+      it.subs.forEach(([k, v]) => d.append(h('div', { class: 'row sub' }, h('span', { class: 'n' }, k), h('span', { class: 'p' }), h('b', {}, jy(v)))));
+      list.append(h('li', {}, d));
+    } else list.append(h('li', {}, h('div', { class: 'row' }, ...line())));
+  });
+  host.append(svg, list);
+}
+function drawYearMonths() {
+  const host = $('#yr-months'); host.textContent = '';
+  const W = Math.max(280, host.clientWidth), narrow = W < 560, H = 260, m = { t: 14, r: 6, b: 28, l: narrow ? 40 : 52 };
+  const ms = D.annual.months, S = [['In', '--s1', (x) => x.in], ['Out', '--s2', (x) => x.out]];
+  const maxV = Math.max(...ms.flatMap((x) => [x.in, x.out]));
+  const step = maxV > 600000 ? 200000 : 100000, ymax = Math.ceil(maxV * 1.05 / step) * step;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, gw = iw / ms.length, bw = Math.max(5, Math.min(18, (gw - 8) / 2));
+  const Y = (v) => m.t + ih - v / ymax * ih;
+  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '2026 in and out by month' });
+  for (let v = 0; v <= ymax; v += step) {
+    svg.append(el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? 'var(--base)' : 'var(--grid)' }));
+    svg.append(el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, axisLabel(v)));
+  }
+  const tip = h('div', { class: 'tip' }); tip.hidden = true;
+  ms.forEach((r, i) => {
+    const gx = m.l + i * gw + (gw - (2 * bw + 2)) / 2, mon = MON[r.m - 1];
+    svg.append(el('text', { x: m.l + i * gw + gw / 2, y: H - 8, 'text-anchor': 'middle' }, narrow ? String(r.m) : mon));
+    S.forEach(([name, c, f], j) => {
+      const v = f(r); if (v <= 0) return; const x = gx + j * (bw + 2), y = Y(v), hh = Y(0) - y, rr = Math.min(4, bw / 2, hh);
+      const bar = el('path', { d: 'M' + x + ',' + (y + hh) + ' V' + (y + rr) + ' Q' + x + ',' + y + ' ' + (x + rr) + ',' + y + ' H' + (x + bw - rr) + ' Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + rr) + ' V' + (y + hh) + ' Z', fill: 'var(' + c + ')', tabindex: '0', role: 'img', 'aria-label': mon + ' ' + name + ' ' + jy(v) });
+      const on = () => { tip.textContent = ''; tip.append(h('div', { class: 'd' }, h('span', {}, mon)), h('div', { class: 'r' }, h('span', {}, 'In'), h('em', {}, jy(r.in))), h('div', { class: 'r' }, h('span', {}, 'Out'), h('em', {}, jy(r.out))), h('div', { class: 'r' }, h('span', {}, 'Net'), h('em', {}, yen(r.in - r.out)))); tip.hidden = false; const tw = tip.offsetWidth; let left = x + bw + 10; if (left + tw > W) left = x - tw - 10; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px'; };
+      ['pointerenter', 'pointerdown', 'focus'].forEach((e) => bar.addEventListener(e, on)); ['pointerleave', 'blur'].forEach((e) => bar.addEventListener(e, () => { tip.hidden = true; }));
+      svg.append(bar);
+    });
+  });
+  host.append(svg, tip);
+  const lg = $('#yr-legend'); lg.textContent = '';
+  S.forEach(([name, c]) => lg.append(h('li', {}, h('span', { class: 'sw', style: 'background:var(' + c + ')' }), name)));
+  const t = h('table', {}, h('thead', {}, h('tr', {}, ...['Month', 'In', 'Out', 'Net'].map((x) => h('th', {}, x)))));
+  const tb = h('tbody', {}); ms.forEach((r) => tb.append(h('tr', {}, h('td', {}, MON[r.m - 1]), h('td', {}, jy(r.in)), h('td', {}, jy(r.out)), h('td', {}, yen(r.in - r.out))))); t.append(tb);
+  const box = $('#yr-table'); box.textContent = ''; box.append(t);
+}
+// 円グラフと行は読み込み時に1回だけ描く。幅で描き直すと、開いた内訳が閉じる
+function renderYear() {
+  const A = D.annual; if (!A) return;
+  $('#yr-note').textContent = '○ $→¥ monthly';
+  const tiles = $('#yr-tiles'); tiles.textContent = '';
+  [['In', jy(A.in), ''], ['Out', jy(A.out), ''], ['Left', yen(A.left), A.left < 0 ? 'neg' : 'pos']].forEach(([k, v, c]) => tiles.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: c }, v))));
+  drawPie($('#pie-spend'), A.spend.map((s) => ({ label: s.label, v: s.jpy, subs: s.subs })), 'Out');
+  drawPie($('#pie-trips'), A.trips.map(([label, v]) => ({ label, v })), 'Travel');
+  drawPie($('#pie-income'), A.income.map(([label, v]) => ({ label, v })), 'In');
+  const row = (label, v, signed, src) => h('li', {}, h('div', {}, label), src ? mark(src) : h('span', {}), h('div', { class: 'am' + (signed && v < 0 ? ' neg' : '') }, signed ? yen(v) : jy(v)));
+  const ex = $('#yr-excl'); ex.textContent = ''; A.excluded.forEach(([k, v]) => ex.append(row(k, v)));
+  const iv = $('#yr-invest'); iv.textContent = '';
+  iv.append(row('SBI in', A.invest.sbi_in), row('SBI gain', A.invest.sbi_pl, true), row('Robinhood in', A.invest.rh_in, false, '推定'), row('Robinhood gain', A.invest.rh_pl, true, '推定'));
+}
+const TABS = ['home', 'flow', 'accounts', 'outlook', 'year'];
 let tab = 'home';
-function redraw() { if (tab === 'home') { drawMain(); drawFree(); } else if (tab === 'flow') drawMonths(); else if (tab === 'outlook' && D.outlook) drawOutlook(); }
+function redraw() { if (tab === 'home') { drawMain(); drawFree(); } else if (tab === 'flow') drawMonths(); else if (tab === 'outlook' && D.outlook) drawOutlook(); else if (tab === 'year' && D.annual) drawYearMonths(); }
 function showTab(t, user) {
-  if (!TABS.includes(t) || (t === 'outlook' && !D.outlook)) t = 'home';
+  if (!TABS.includes(t) || (t === 'outlook' && !D.outlook) || (t === 'year' && !D.annual)) t = 'home';
   tab = t;
   TABS.forEach((n) => { const on = n === t; $('#p-' + n).hidden = !on; const b = $('#t-' + n); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   if (user) { try { localStorage.setItem('tab', t); } catch (e) {} history.replaceState(null, '', location.pathname + location.search + '#' + t); window.scrollTo(0, 0); }
@@ -466,7 +543,8 @@ function setLook(look) {
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
   $('#tabs').addEventListener('keydown', (ev) => { const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const vis = TABS.filter((n) => !$('#t-' + n).hidden); const nx = vis[(vis.indexOf(tab) + d + vis.length) % vis.length]; showTab(nx, true); $('#t-' + nx).focus(); });
   D = await loadData();
-  renderHero(); renderAlert(); renderChartExtras(); renderEvents(); renderAccounts(); renderFoot(); renderOutlookControls(); countUp();
+  $('#t-year').hidden = !D.annual;
+  renderHero(); renderAlert(); renderChartExtras(); renderEvents(); renderAccounts(); renderFoot(); renderOutlookControls(); renderYear(); countUp();
   let t0 = location.hash.slice(1); if (!TABS.includes(t0)) { try { t0 = localStorage.getItem('tab'); } catch (e) { t0 = null; } }
   showTab(t0, false);
   let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(redraw, 120); }).observe(document.body);

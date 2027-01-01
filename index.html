@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Assets</title>
-<link rel="stylesheet" href="style.css?v=b07fe69fce">
+<link rel="stylesheet" href="style.css?v=4bef320f89">
 </head>
 <body>
 <form id="lock" class="lock" hidden>
@@ -26,6 +26,7 @@
     <button type="button" role="tab" id="t-flow" data-tab="flow" aria-controls="p-flow" aria-selected="false" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13.5l-3.2-3.2"/><path d="M20 16H6.5l3.2 3.2"/></svg><span>Flow</span></button>
     <button type="button" role="tab" id="t-accounts" data-tab="accounts" aria-controls="p-accounts" aria-selected="false" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3.2"/><path d="M3 10.6h18"/><path d="M16.2 15h1.6"/></svg><span>Accounts</span></button>
     <button type="button" role="tab" id="t-outlook" data-tab="outlook" aria-controls="p-outlook" aria-selected="false" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17 9 11.5l3.8 3.8L20.5 7.5"/><path d="M15 7.5h5.5V13"/></svg><span>Outlook</span></button>
+    <button type="button" role="tab" id="t-year" data-tab="year" aria-controls="p-year" aria-selected="false" tabindex="-1" hidden><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg><span>2026</span></button>
   </nav>
 
   <div id="p-home" class="panel" role="tabpanel" aria-labelledby="t-home">
@@ -101,8 +102,39 @@
   </section>
   </div>
 
+  <div id="p-year" class="panel" role="tabpanel" aria-labelledby="t-year" hidden>
+  <section class="card" aria-labelledby="yr-title">
+    <div class="card-head"><h2 id="yr-title">2026</h2><span id="yr-note" class="muted"></span></div>
+    <div id="yr-tiles" class="yr-tiles"></div>
+  </section>
+  <section class="card" aria-labelledby="yr-spend">
+    <h2 id="yr-spend">Spending</h2>
+    <div id="pie-spend" class="pie"></div>
+  </section>
+  <section class="card" aria-labelledby="yr-trips">
+    <h2 id="yr-trips">Travel</h2>
+    <div id="pie-trips" class="pie"></div>
+  </section>
+  <section class="card" aria-labelledby="yr-income">
+    <h2 id="yr-income">Income</h2>
+    <div id="pie-income" class="pie"></div>
+  </section>
+  <section class="card" aria-labelledby="yr-monthly">
+    <h2 id="yr-monthly">Monthly</h2>
+    <div id="yr-months" class="chart"></div>
+    <ul id="yr-legend" class="legend inline"></ul>
+    <details class="table-view"><summary>Table</summary><div id="yr-table" class="scroll"></div></details>
+  </section>
+  <section class="card" aria-labelledby="yr-out">
+    <h2 id="yr-out">Not counted</h2>
+    <ul id="yr-excl" class="rows"></ul>
+    <div class="group-title"><span>Invest</span></div>
+    <ul id="yr-invest" class="rows"></ul>
+  </section>
+  </div>
+
   <footer id="foot" class="foot"></footer>
 </main>
-<script src="app.js?v=7ccf6f26c9"></script>
+<script src="app.js?v=1467c0d6e7"></script>
 </body>
 </html>
