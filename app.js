@@ -82,7 +82,7 @@ function renderHero() {
   const add = (op, k, v, src) => { if (op) eq.append(h('li', { class: 'op', 'aria-hidden': 'true' }, op)); eq.append(h('li', { 'data-op': op }, h('span', { class: 'k' }, k), h('b', {}, v), src ? mark(src) : '')); };
   add('', 'Assets', jy(D.net.assets));
   if (D.net.cards) add('−', 'Cards', jy(D.net.cards));
-  if (D.net.planned) add('−', 'Planned', jy(D.net.planned), D.net.planned_src);
+  if (D.net.planned) add(D.net.planned > 0 ? '−' : '+', 'Planned', jy(Math.abs(D.net.planned)), D.net.planned_src);  // 入金予定が支払いより多いと足す側になる
   if (D.net.salary) add('+', 'Salary', jy(D.net.salary), '推定');
 }
 
@@ -402,12 +402,12 @@ function drawFree() {
   const tiles = $('#ftiles'); tiles.textContent = '';
   const tile = (k, b, small, cls) => tiles.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: cls || '' }, b), h('small', {}, small || '')));
   tile('Low', jy(worst.low), monYr(worst.m) + ' · ' + gapText(worst.head), worst.head < 0 ? 'neg' : '');
-  tile('Free from', !ff ? '—' : ff === fr[0] ? 'Now' : monYr(ff.m), ff ? jy(ff.free) + ' to spend' : '', ff ? 'pos' : '');
+  tile('Free from', !ff ? '—' : ff === fr[0] ? 'Now' : monYr(ff.m), ff && ff !== fr[0] ? jy(ff.free) + ' to spend' : '', ff ? 'pos' : '');  // 今月の額は、上の1つだけを出す
   tile('¥100k from', !f100 ? '—' : f100 === fr[0] ? 'Now' : monYr(f100.m), f100 ? jy(f100.free) + ' to spend' : '', f100 ? 'pos' : '');
 
-  // 1週間に自由に使える額。安全（美容院、服、プロテインを取り分けた後）と攻め（それも含めて払う）
-  const wk = $('#wtiles'), wd = D.weekly; wk.textContent = ''; wk.hidden = !wd; $('.free-num').hidden = !!wd;  // 一度に使える額は、下の Free from に出る
-  if (wd) [['Safe / week', wd.safe, 'Self ' + jy(wd.aside) + ' aside'], ['Push / week', wd.push, 'Self included']].forEach(([k, v, s]) => wk.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: v.yen > 0 ? 'pos' : 'neg' }, jy(v.yen)), h('small', {}, s))));
+  // 今月末までに使ってよい額。/money-check の回に計算して固定する（朝の自動更新では変えない）。数字はこの1つだけ
+  const wk = $('#wtiles'), al = D.allowance, md = (s) => Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)); wk.textContent = ''; wk.hidden = false; $('.free-num').hidden = true;
+  wk.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, al ? 'Until ' + md(al.until) : 'This month'), h('b', { class: al && al.yen > 0 ? 'pos' : 'neg' }, al ? jy(al.yen) : '—'), h('small', {}, al ? 'Set ' + md(al.set_on) : 'Money check')));
 
   // 棒は、その月に使っても、先で口座が下限を割らない額（マイナスにならない）。0の月は短い橙の印
   const host = $('#fchart'); host.textContent = '';
