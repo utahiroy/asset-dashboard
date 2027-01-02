@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Assets</title>
-<link rel="stylesheet" href="style.css?v=09d92d468f">
+<link rel="stylesheet" href="style.css?v=bdcc36730a">
 </head>
 <body>
 <form id="lock" class="lock" hidden>
@@ -106,28 +106,104 @@
   <section class="card" aria-labelledby="yr-title">
     <div class="card-head"><h2 id="yr-title">2026</h2><span id="yr-note" class="muted"></span></div>
     <div id="yr-tiles" class="yr-tiles"></div>
+    <div id="yr-views" class="seg yr-views" role="group" aria-label="View"><button type="button" data-view="flow" aria-pressed="true">Flow</button><button type="button" data-view="map" aria-pressed="false">Map</button><button type="button" data-view="days" aria-pressed="false">Days</button><button type="button" data-view="months" aria-pressed="false">Months</button></div>
   </section>
-  <section class="card" aria-labelledby="yr-uses">
+  <section class="card" data-in="flow" aria-labelledby="yr-flow">
+    <h2 id="yr-flow">Money flow</h2>
+    <div id="yr-sankey" class="chart"></div>
+  </section>
+  <section class="card" data-in="flow" aria-labelledby="yr-waf">
+    <h2 id="yr-waf">Every ¥100</h2>
+    <div id="yr-waffle" class="chart waffle"></div>
+  </section>
+  <section class="card" data-in="flow" aria-labelledby="yr-step">
+    <h2 id="yr-step">Step by step</h2>
+    <div id="yr-fall" class="chart"></div>
+  </section>
+  <section class="card" data-in="flow" aria-labelledby="yr-uses">
     <h2 id="yr-uses">Where it went</h2>
     <div id="pie-uses" class="pie"></div>
   </section>
-  <section class="card" aria-labelledby="yr-income">
+  <section class="card" data-in="flow" aria-labelledby="yr-income">
     <h2 id="yr-income">Money in</h2>
     <div id="pie-income" class="pie"></div>
   </section>
-  <section class="card" aria-labelledby="yr-spend">
-    <h2 id="yr-spend">Spending</h2>
-    <div id="pie-spend" class="pie"></div>
+  <section class="card" data-in="map" aria-labelledby="yr-map" hidden>
+    <h2 id="yr-map">Spending map</h2>
+    <div id="yr-tree" class="chart"></div>
+    <ul id="yr-tree-legend" class="legend inline"></ul>
   </section>
-  <section class="card" aria-labelledby="yr-trips">
+  <section class="card" data-in="map" aria-labelledby="yr-spend" hidden>
+    <h2 id="yr-spend">Spending</h2>
+    <div id="pie-spend" class="pie sun"></div>
+  </section>
+  <section class="card" data-in="map" aria-labelledby="yr-when" hidden>
+    <h2 id="yr-when">Trips over time</h2>
+    <div id="yr-trips-time" class="chart"></div>
+  </section>
+  <section class="card" data-in="map" aria-labelledby="yr-trips" hidden>
     <h2 id="yr-trips">Travel</h2>
     <div id="pie-trips" class="pie"></div>
   </section>
-  <section class="card" aria-labelledby="yr-monthly">
+  <div id="yr-chips" class="yr-chips" data-in="days" role="group" aria-label="Category" hidden></div>
+  <section class="card" data-in="days" aria-labelledby="yr-hl" hidden>
+    <h2 id="yr-hl">Highlights</h2>
+    <div id="yr-high" class="hi-grid"></div>
+  </section>
+  <section class="card" data-in="days" aria-labelledby="yr-year" hidden>
+    <div class="card-head"><h2 id="yr-year">Year ring</h2><span class="muted">Before paybacks</span></div>
+    <div id="yr-ring" class="chart"></div>
+    <ul id="yr-ring-legend" class="legend inline"></ul>
+  </section>
+  <section class="card" data-in="days" aria-labelledby="yr-daily" hidden>
+    <div class="card-head"><h2 id="yr-daily">Daily</h2><span class="muted">Before paybacks</span></div>
+    <div id="yr-cal" class="chart"></div>
+    <ul id="yr-cal-legend" class="legend inline"></ul>
+  </section>
+  <section class="card" data-in="days" aria-labelledby="yr-every" hidden>
+    <h2 id="yr-every">Every payment</h2>
+    <div id="yr-dots" class="chart"></div>
+  </section>
+  <section class="card" data-in="days" aria-labelledby="yr-wd" hidden>
+    <div class="card-head"><h2 id="yr-wd">Weekdays</h2><span class="muted">Before paybacks</span></div>
+    <div id="yr-week" class="chart"></div>
+  </section>
+  <section class="card" data-in="days" aria-labelledby="yr-big" hidden>
+    <div class="card-head"><h2 id="yr-big">Biggest</h2><span class="muted">Before paybacks</span></div>
+    <ol id="yr-top" class="tops"></ol>
+  </section>
+  <section class="card" data-in="months" aria-labelledby="yr-stack-t" hidden>
+    <h2 id="yr-stack-t">By category</h2>
+    <div id="yr-stack" class="chart"></div>
+    <ul id="yr-stack-legend" class="legend inline"></ul>
+    <details class="table-view"><summary>Table</summary><div id="yr-stack-table" class="scroll"></div></details>
+  </section>
+  <section class="card" data-in="months" aria-labelledby="yr-each" hidden>
+    <h2 id="yr-each">Each category</h2>
+    <div id="yr-minis" class="minis"></div>
+  </section>
+  <section class="card" data-in="months" aria-labelledby="yr-inc-t" hidden>
+    <h2 id="yr-inc-t">Income</h2>
+    <div id="yr-inc" class="chart"></div>
+    <ul id="yr-inc-legend" class="legend inline"></ul>
+    <details class="table-view"><summary>Table</summary><div id="yr-inc-table" class="scroll"></div></details>
+  </section>
+  <section class="card" data-in="months" aria-labelledby="yr-run-t" hidden>
+    <h2 id="yr-run-t">Running total</h2>
+    <div id="yr-run" class="chart"></div>
+    <ul id="yr-run-legend" class="legend inline"></ul>
+  </section>
+  <section class="card" data-in="months" aria-labelledby="yr-monthly" hidden>
     <h2 id="yr-monthly">Monthly</h2>
     <div id="yr-months" class="chart"></div>
     <ul id="yr-legend" class="legend inline"></ul>
     <details class="table-view"><summary>Table</summary><div id="yr-table" class="scroll"></div></details>
+  </section>
+  <section class="card" data-in="months" aria-labelledby="yr-invest" hidden>
+    <div class="card-head"><h2 id="yr-invest">Invested</h2><span class="muted">Added in 2026</span></div>
+    <div id="yr-inv" class="chart"></div>
+    <ul id="yr-inv-legend" class="legend inline"></ul>
+    <ul id="yr-inv-rows" class="rows"></ul>
   </section>
   <section class="card" aria-labelledby="yr-out">
     <h2 id="yr-out">Not counted</h2>
@@ -137,6 +213,7 @@
 
   <footer id="foot" class="foot"></footer>
 </main>
-<script src="app.js?v=49cff985e5"></script>
+<script src="year.js?v=1081ee62bc"></script>
+<script src="app.js?v=aaec869926"></script>
 </body>
 </html>
