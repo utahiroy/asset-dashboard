@@ -168,6 +168,7 @@ function drawPie(host, items, caption, sun) {
   host.textContent = '';
   const total = items.reduce((s, x) => s + x.v, 0), S = 240, C = S / 2, R = sun ? 93 : 116, r = sun ? 68 : 74;
   const svg = el('svg', { viewBox: '0 0 ' + S + ' ' + S, role: 'img', 'aria-label': caption + ' ' + jy(total) });
+  const color = (i) => items[i].c || catColor(i);
   const name = el('text', { x: C, y: C - 12, 'text-anchor': 'middle', class: 'pie-k' }, caption);
   const num = el('text', { x: C, y: C + 16, 'text-anchor': 'middle', class: 'pie-v' }, jy(total));
   const show = (label, v) => { name.textContent = label ? label + ' ' + pct(v, total) : caption; num.textContent = jy(label ? v : total); };
@@ -182,7 +183,7 @@ function drawPie(host, items, caption, sun) {
   let a = -Math.PI / 2;
   items.forEach((it, i) => {
     const b = a + Math.min(0.99999, it.v / total) * 2 * Math.PI;
-    add({ d: sector(a, b, R, r), fill: catColor(i), 'stroke-width': 2 }, it.label, it.v);
+    add({ d: sector(a, b, R, r), fill: color(i), 'stroke-width': 2 }, it.label, it.v);
     if (sun) {
       let s = a;
       (it.subs && it.subs.length ? it.subs : [[it.label, it.v]]).forEach(([k, v], j) => {
@@ -196,7 +197,7 @@ function drawPie(host, items, caption, sun) {
   svg.append(name, num);
   const list = h('ul', { class: 'plist' });
   items.forEach((it, i) => {
-    const line = () => [h('span', { class: 'n' }, h('i', { class: 'sw', style: 'background:' + catColor(i) }), it.label), h('span', { class: 'p' }, pct(it.v, total)), h('b', {}, jy(it.v))];
+    const line = () => [h('span', { class: 'n' }, h('i', { class: 'sw', style: 'background:' + color(i) }), it.label), h('span', { class: 'p' }, pct(it.v, total)), h('b', {}, jy(it.v))];
     if (it.subs && it.subs.length > 1) {
       const d = h('details', {}, h('summary', { class: 'row' }, ...line()));
       it.subs.forEach(([k, v]) => d.append(h('div', { class: 'row sub' }, h('span', { class: 'n' }, k), h('span', { class: 'p' }), h('b', {}, jy(v)))));
@@ -321,8 +322,8 @@ function drawHigh() {
   const big = days.reduce((m, d, i) => (d.v > days[m].v ? i : m), 0);
   const month = yFocus < 0 ? A.months.map((x) => x.out) : A.month_cats[yFocus];
   const top = month.indexOf(Math.max(...month));
-  [['Per day', jy(Math.round(net / 365)), '365 days'], ['Biggest day', jy(days[big].v), dayLabel(big)],
-    ['No-pay days', String(days.filter((d) => !d.v).length), 'of 365'], ['Top month', MON[top], jy(month[top])]]
+  [['Per day', jy(Math.round(net / 365)), 'after paybacks'], ['Biggest day', jy(days[big].v), dayLabel(big) + ' · paid'],
+    ['No-pay days', String(days.filter((d) => !d.v).length), 'of 365'], ['Top month', MON[top], jy(month[top]) + ' net']]
     .forEach(([k, v, s]) => host.append(h('div', { class: 'hi' }, h('span', {}, k), h('b', {}, v), h('small', {}, s))));
 }
 
@@ -361,13 +362,13 @@ function drawRing() {
     svg.append(g);
   });
   guides.forEach((v) => svg.append(el('text', { x: C - 3, y: C - Rv(v) + 4, 'text-anchor': 'end', class: 'halo' }, man1(v))));
-  const title = yFocus < 0 ? 'Spent' : catName(yFocus), total = yFocus < 0 ? A.out : A.spend[yFocus].jpy;
+  const title = yFocus < 0 ? 'Paid' : catName(yFocus), total = days.reduce((s, d) => s + d.v, 0), net = 'net ' + man1(yFocus < 0 ? A.out : A.spend[yFocus].jpy);
   const c1 = el('text', { x: C, y: C - 17, 'text-anchor': 'middle', class: 'ring-k' }, title);
   const c2 = el('text', { x: C, y: C + 10, 'text-anchor': 'middle', class: 'ring-v' }, man1(total));
-  const c3 = el('text', { x: C, y: C + 28, 'text-anchor': 'middle', class: 'ring-k' }, '2026');
+  const c3 = el('text', { x: C, y: C + 28, 'text-anchor': 'middle', class: 'ring-k' }, net);
   const needle = el('path', { d: '', fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.5 });
   svg.append(needle, c1, c2, c3);
-  const reset = () => { c1.textContent = title; c2.textContent = man1(total); c3.textContent = '2026'; needle.setAttribute('d', ''); };
+  const reset = () => { c1.textContent = title; c2.textContent = man1(total); c3.textContent = net; needle.setAttribute('d', ''); };
   scanTip(svg, wrap, (x, y) => {
     const r = Math.hypot(x - C, y - C); if (r < R0 * 0.8 || r > R1 + 16) { reset(); return null; }
     const i = Math.min(364, Math.floor(((Math.atan2(y - C, x - C) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI)) / step)), d = days[i];
@@ -639,7 +640,9 @@ function renderYear() {
   $('#yr-note').textContent = '○ $→¥ monthly';
   const tiles = $('#yr-tiles'); tiles.textContent = '';
   [['In', jy(A.in), ''], ['Spent', jy(A.out), ''], ['Invest', jy(A.invest), ''], ['Left', jy(A.left), A.left < 0 ? 'neg' : 'pos']].forEach(([k, v, c]) => tiles.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: c }, v))));
-  drawPie($('#pie-uses'), A.uses.map((s) => ({ label: s.label, v: s.jpy, subs: s.subs })), 'In');
+  // 使い道の色は、流れ図、100マス、滝と同じにする (支出は青、投資は地の文字色、貯金と貸しは灰色、残りは緑)
+  const useColor = ['var(--s1)', 'var(--ink)', 'var(--ink2)', 'var(--good)'];
+  drawPie($('#pie-uses'), A.uses.map((s, i) => ({ label: s.label, v: s.jpy, subs: s.subs, c: useColor[i] })), 'In');
   drawPie($('#pie-spend'), A.spend.map((s) => ({ label: s.label, v: s.jpy, subs: s.subs })), 'Spent', true);
   drawPie($('#pie-trips'), A.trips.map(([label, v]) => ({ label, v })), 'Travel');
   drawPie($('#pie-income'), A.sources.map(([label, v]) => ({ label, v })), 'In');
