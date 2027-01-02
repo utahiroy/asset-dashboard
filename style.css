@@ -296,8 +296,8 @@ html[data-look="glass"] .lock { background: rgba(0, 0, 0, 0.55); backdrop-filter
 
 /* 通年の決算（2026） */
 #p-year .card > h2 { margin-bottom: 14px; }
-.yr-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.yr-tiles .tile b { font-size: clamp(22px, 4.6vw, 48px); line-height: 1.1; }
+.yr-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.yr-tiles .tile b { font-size: clamp(20px, 3.2vw, 36px); line-height: 1.1; }
 .yr-tiles .tile b.pos { color: var(--good); }
 .pie { display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: center; margin-top: 20px; }
 .pie > svg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; }

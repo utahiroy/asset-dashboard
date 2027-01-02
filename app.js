@@ -475,7 +475,7 @@ function drawPie(host, items, caption) {
 function drawYearMonths() {
   const host = $('#yr-months'); host.textContent = '';
   const W = Math.max(280, host.clientWidth), narrow = W < 560, H = 260, m = { t: 14, r: 6, b: 28, l: narrow ? 40 : 52 };
-  const ms = D.annual.months, S = [['In', '--s1', (x) => x.in], ['Out', '--s2', (x) => x.out]];
+  const ms = D.annual.months, S = [['Income', '--s1', (x) => x.in], ['Spent', '--s2', (x) => x.out]];
   const maxV = Math.max(...ms.flatMap((x) => [x.in, x.out]));
   const step = maxV > 600000 ? 200000 : 100000, ymax = Math.ceil(maxV * 1.05 / step) * step;
   const iw = W - m.l - m.r, ih = H - m.t - m.b, gw = iw / ms.length, bw = Math.max(5, Math.min(18, (gw - 8) / 2));
@@ -492,7 +492,7 @@ function drawYearMonths() {
     S.forEach(([name, c, f], j) => {
       const v = f(r); if (v <= 0) return; const x = gx + j * (bw + 2), y = Y(v), hh = Y(0) - y, rr = Math.min(4, bw / 2, hh);
       const bar = el('path', { d: 'M' + x + ',' + (y + hh) + ' V' + (y + rr) + ' Q' + x + ',' + y + ' ' + (x + rr) + ',' + y + ' H' + (x + bw - rr) + ' Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + rr) + ' V' + (y + hh) + ' Z', fill: 'var(' + c + ')', tabindex: '0', role: 'img', 'aria-label': mon + ' ' + name + ' ' + jy(v) });
-      const on = () => { tip.textContent = ''; tip.append(h('div', { class: 'd' }, h('span', {}, mon)), h('div', { class: 'r' }, h('span', {}, 'In'), h('em', {}, jy(r.in))), h('div', { class: 'r' }, h('span', {}, 'Out'), h('em', {}, jy(r.out))), h('div', { class: 'r' }, h('span', {}, 'Net'), h('em', {}, yen(r.in - r.out)))); tip.hidden = false; const tw = tip.offsetWidth; let left = x + bw + 10; if (left + tw > W) left = x - tw - 10; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px'; };
+      const on = () => { tip.textContent = ''; tip.append(h('div', { class: 'd' }, h('span', {}, mon)), h('div', { class: 'r' }, h('span', {}, 'Income'), h('em', {}, jy(r.in))), h('div', { class: 'r' }, h('span', {}, 'Spent'), h('em', {}, jy(r.out))), h('div', { class: 'r' }, h('span', {}, 'Net'), h('em', {}, yen(r.in - r.out)))); tip.hidden = false; const tw = tip.offsetWidth; let left = x + bw + 10; if (left + tw > W) left = x - tw - 10; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px'; };
       ['pointerenter', 'pointerdown', 'focus'].forEach((e) => bar.addEventListener(e, on)); ['pointerleave', 'blur'].forEach((e) => bar.addEventListener(e, () => { tip.hidden = true; }));
       svg.append(bar);
     });
@@ -500,7 +500,7 @@ function drawYearMonths() {
   host.append(svg, tip);
   const lg = $('#yr-legend'); lg.textContent = '';
   S.forEach(([name, c]) => lg.append(h('li', {}, h('span', { class: 'sw', style: 'background:var(' + c + ')' }), name)));
-  const t = h('table', {}, h('thead', {}, h('tr', {}, ...['Month', 'In', 'Out', 'Net'].map((x) => h('th', {}, x)))));
+  const t = h('table', {}, h('thead', {}, h('tr', {}, ...['Month', 'Income', 'Spent', 'Net'].map((x) => h('th', {}, x)))));
   const tb = h('tbody', {}); ms.forEach((r) => tb.append(h('tr', {}, h('td', {}, MON[r.m - 1]), h('td', {}, jy(r.in)), h('td', {}, jy(r.out)), h('td', {}, yen(r.in - r.out))))); t.append(tb);
   const box = $('#yr-table'); box.textContent = ''; box.append(t);
 }
@@ -509,14 +509,14 @@ function renderYear() {
   const A = D.annual; if (!A) return;
   $('#yr-note').textContent = '○ $→¥ monthly';
   const tiles = $('#yr-tiles'); tiles.textContent = '';
-  [['In', jy(A.in), ''], ['Out', jy(A.out), ''], ['Left', yen(A.left), A.left < 0 ? 'neg' : 'pos']].forEach(([k, v, c]) => tiles.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: c }, v))));
-  drawPie($('#pie-spend'), A.spend.map((s) => ({ label: s.label, v: s.jpy, subs: s.subs })), 'Out');
+  [['In', jy(A.in), ''], ['Spent', jy(A.out), ''], ['Invest', jy(A.invest), ''], ['Left', jy(A.left), A.left < 0 ? 'neg' : 'pos']].forEach(([k, v, c]) => tiles.append(h('div', { class: 'tile' }, h('span', { class: 'k' }, k), h('b', { class: c }, v))));
+  drawPie($('#pie-uses'), A.uses.map((s) => ({ label: s.label, v: s.jpy, subs: s.subs })), 'In');
+  drawPie($('#pie-spend'), A.spend.map((s) => ({ label: s.label, v: s.jpy, subs: s.subs })), 'Spent');
   drawPie($('#pie-trips'), A.trips.map(([label, v]) => ({ label, v })), 'Travel');
-  drawPie($('#pie-income'), A.income.map(([label, v]) => ({ label, v })), 'In');
+  drawPie($('#pie-income'), A.sources.map(([label, v]) => ({ label, v })), 'In');
   const row = (label, v, signed, src) => h('li', {}, h('div', {}, label), src ? mark(src) : h('span', {}), h('div', { class: 'am' + (signed && v < 0 ? ' neg' : '') }, signed ? yen(v) : jy(v)));
   const ex = $('#yr-excl'); ex.textContent = ''; A.excluded.forEach(([k, v]) => ex.append(row(k, v)));
-  const iv = $('#yr-invest'); iv.textContent = '';
-  iv.append(row('SBI in', A.invest.sbi_in), row('SBI gain', A.invest.sbi_pl, true), row('Robinhood in', A.invest.rh_in, false, '推定'), row('Robinhood gain', A.invest.rh_pl, true, '推定'));
+  A.gains.forEach(([k, v]) => ex.append(row(k, v, true, k.startsWith('Robinhood') ? '推定' : '')));
 }
 const TABS = ['home', 'flow', 'accounts', 'outlook', 'year'];
 let tab = 'home';
